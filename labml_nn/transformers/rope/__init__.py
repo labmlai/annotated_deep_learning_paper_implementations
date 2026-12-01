@@ -117,13 +117,13 @@ class RotaryPositionalEmbeddings(nn.Module):
 
     def __init__(self, d: int, base: int = 10_000):
         """
-        * `d` is the number of features $d$
+        * `d` is the number of features to rotate, rounded down to a whole number of pairs
         * `base` is the constant used for calculating $\Theta$
         """
         super().__init__()
 
         self.base = base
-        self.d = d
+        self.d = d - d % 2
         self.cos_cached = None
         self.sin_cached = None
 
