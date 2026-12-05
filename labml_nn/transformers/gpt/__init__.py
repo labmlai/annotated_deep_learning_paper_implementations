@@ -129,7 +129,7 @@ def _init_weights(module):
 
     Weights of linear layers and embedding layers are initialized
     to $\mathcal{N}(0, 0.02)$
-    instead of the default Xavier initialzation.
+    instead of the default Xavier initialization.
     """
 
     if not isinstance(module, (nn.Linear, nn.Embedding)):

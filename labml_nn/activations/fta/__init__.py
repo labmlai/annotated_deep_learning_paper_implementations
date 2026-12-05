@@ -72,7 +72,7 @@ class FTA(nn.Module):
         :param lower_limit: is the lower limit $l$
         :param upper_limit: is the upper limit $u$
         :param delta: is the bin size $\delta$
-        :param eta: is the parameter $\eta$ that detemines the softness of the boundaries.
+        :param eta: is the parameter $\eta$ that determines the softness of the boundaries.
         """
         super().__init__()
         # Initialize tiling vector
