@@ -35,7 +35,7 @@ class AutoregressiveTransformer(nn.Module):
         :param n_tokens: is the number of tokens in the vocabulary
         :param d_model: is the embedding size
         :param n_layers: is the number of transformer layers
-        :param layer: is the layer. We use `n_layers` copies of this for the tranformer.
+        :param layer: is the layer. We use `n_layers` copies of this for the transformer.
         """
         super().__init__()
         # Transformer with `n_layers` layers

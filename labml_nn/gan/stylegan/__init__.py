@@ -840,7 +840,7 @@ class GradientPenalty(nn.Module):
 
     ## Gradient Penalty
 
-    This is the $R_1$ regularization penality from the paper
+    This is the $R_1$ regularization penalty from the paper
     [Which Training Methods for GANs do actually Converge?](https://arxiv.org/abs/1801.04406).
 
     $$R_1(\psi) = \frac{\gamma}{2} \mathbb{E}_{p_\mathcal{D}(x)}
