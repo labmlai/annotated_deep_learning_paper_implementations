@@ -14,12 +14,17 @@ The paper discusses the problems with other sampling methods such as Beam Search
 [Top-k sampling](top_k.html). The paper introduces the idea of nucleus sampling,
 which practically performs better than other sampling methods for text generation.
 
-Nucleus sampling first picks a subset of the vocabulary $V^{(p)} \subset V$,
-where $V^{(p)}$ is smallest set of tokens such that
+Nucleus sampling selects the smallest set of tokens $V^{(p)} \subset V$ such that
 
 $$\sum_{x_i \in V^{(p)}} P(x_i | x_{1:i-1}) \ge p$$
 
-That is, we pick the highest probable tokens until the sum of their probabilities is less that $p$.
+We take tokens in decreasing order of probability until their cumulative
+probability reaches or exceeds $p$.
+
+For example, with probabilities $[0.4, 0.3, 0.2, 0.1]$ and $p = 0.5$,
+we keep the first two tokens. The first contributes $0.4$ and the second
+brings the total to $0.7$. If all four tokens were equally likely, we would
+also stop after two tokens because their probabilities sum to exactly $0.5$.
 
 Then we sample from the selected tokens.
 
@@ -38,7 +43,7 @@ class NucleusSampler(Sampler):
     """
     def __init__(self, p: float, sampler: Sampler):
         """
-        :param p: is the sum of probabilities of tokens to pick $p$
+        :param p: is the minimum cumulative probability of the selected tokens
         :param sampler: is the sampler to use for the selected tokens
         """
         self.p = p
@@ -58,10 +63,10 @@ class NucleusSampler(Sampler):
         sorted_probs, indices = torch.sort(probs, dim=-1, descending=True)
         # Get the cumulative sum of probabilities in the sorted order
         cum_sum_probs = torch.cumsum(sorted_probs, dim=-1)
-        # Find the cumulative sums less than $p$.
+        # We need the next token while the cumulative probability is below $p$.
         nucleus = cum_sum_probs < self.p
-        # Prepend ones so that we add one token after the minimum number
-        # of tokens with cumulative probability less that $p$.
+        # Shift the mask one place to the right and always keep the first token.
+        # This keeps the token that first reaches or crosses $p$.
         nucleus = torch.cat([nucleus.new_ones(nucleus.shape[:-1] + (1,)), nucleus[..., :-1]], dim=-1)
 
         # Get log probabilities and mask out the non-nucleus
