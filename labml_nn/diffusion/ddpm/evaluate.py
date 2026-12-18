@@ -132,12 +132,15 @@ class Sampler:
         """
         #### Interpolate two images $x_0$ and $x'_0$
 
-        We get $x_t \sim q(x_t|x_0)$ and $x'_t \sim q(x'_t|x_0)$.
+        We independently diffuse both source images to the same timestep $t$:
+        $x_t \sim q(x_t|x_0)$ and $x'_t \sim q(x'_t|x'_0)$.
 
-        Then interpolate to
-         $$\bar{x}_t = (1 - \lambda)x_t + \lambda x'_0$$
+        Interpolate between these noisy images:
+         $$\bar{x}_t = (1 - \lambda)x_t + \lambda x'_t$$
 
-        Then get
+        At $\lambda = 0$ and $\lambda = 1$, the starting point of the reverse
+        process is respectively $x_t$ and $x'_t$. Denoise the interpolated image
+        to get
          $$\bar{x}_0 \sim \textcolor{lightgreen}{p_\theta}(x_0|\bar{x}_t)$$
 
         * `x1` is $x_0$
@@ -150,7 +153,7 @@ class Sampler:
         n_samples = x1.shape[0]
         # $t$ tensor
         t = torch.full((n_samples,), t_, device=self.device)
-        # $$\bar{x}_t = (1 - \lambda)x_t + \lambda x'_0$$
+        # $$\bar{x}_t = (1 - \lambda)x_t + \lambda x'_t$$
         xt = (1 - lambda_) * self.diffusion.q_sample(x1, t) + lambda_ * self.diffusion.q_sample(x2, t)
 
         # $$\bar{x}_0 \sim \textcolor{lightgreen}{p_\theta}(x_0|\bar{x}_t)$$
@@ -160,6 +163,10 @@ class Sampler:
                             create_video=True):
         """
         #### Interpolate two images $x_0$ and $x'_0$ and make a video
+
+        Diffuse each source image once and reuse the resulting noisy images
+        for every interpolation weight, so the interpolation does not resample
+        the endpoints for each frame.
 
         * `x1` is $x_0$
         * `x2` is $x'_0$
@@ -178,7 +185,7 @@ class Sampler:
         t = torch.full((1,), t_, device=self.device)
         # $x_t \sim q(x_t|x_0)$
         x1t = self.diffusion.q_sample(x1, t)
-        # $x'_t \sim q(x'_t|x_0)$
+        # $x'_t \sim q(x'_t|x'_0)$
         x2t = self.diffusion.q_sample(x2, t)
 
         frames = []
@@ -186,7 +193,7 @@ class Sampler:
         for i in monit.iterate('Interpolate', n_frames + 1, is_children_silent=True):
             # $\lambda$
             lambda_ = i / n_frames
-            # $$\bar{x}_t = (1 - \lambda)x_t + \lambda x'_0$$
+            # $$\bar{x}_t = (1 - \lambda)x_t + \lambda x'_t$$
             xt = (1 - lambda_) * x1t + lambda_ * x2t
             # $$\bar{x}_0 \sim \textcolor{lightgreen}{p_\theta}(x_0|\bar{x}_t)$$
             x0 = self._sample_x0(xt, t_)
