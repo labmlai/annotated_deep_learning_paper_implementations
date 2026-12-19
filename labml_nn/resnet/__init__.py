@@ -282,9 +282,9 @@ class ResNetBase(nn.Module):
         prev_channels = n_channels[0]
         # Loop through each feature map size
         for i, channels in enumerate(n_channels):
-            # The first block for the new feature map size, will have a stride length of $2$
-            # except fro the very first block
-            stride = 2 if len(blocks) == 0 else 1
+            # The first block of each stage after the first halves the feature map size
+            # with a stride length of $2$. The first stage preserves the stem's spatial size.
+            stride = 1 if i == 0 else 2
 
             if bottlenecks is None:
                 # [residual blocks](#residual_block) that maps from `prev_channels` to `channels`
