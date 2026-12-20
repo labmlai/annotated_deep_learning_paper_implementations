@@ -89,17 +89,16 @@ def get_alibi_biases(n_heads: int, mask: torch.Tensor):
     * `mask` is the attention mask of shape `[seq_len_q, seq_len_k]`
 
     This returns a matrix of shape `[seq_len_q, seq_len_k, n_heads, ]` with ALiBi attention biases.
+    We use the relative distances $[-(i-1), ..., -1, 0]$ from the first equation above.
+    A large common offset can round away differences between nearby keys when the
+    biases are added to low-precision scores before softmax.
     """
 
     # Get slopes $m$ for each head
     m = get_slopes(n_heads).to(mask.device)
 
-    # Calculate distances $[0, 1, \dots, N]$
-    # Here we calculate the distances using the mask.
-    #
-    # Since it's causal mask we can just use $[0, 1, \dots, N]$ too.
-    # `distance = torch.arange(mask.shape[1], dtype=torch.long, device=mask.device)[None, :]`
     distance = mask.cumsum(dim=-1)
+    distance = distance - distance[:, -1:]
 
     # Multiply them pair-wise to get the AliBi bias matrix
     return distance[:, :, None] * m[None, None, :]
