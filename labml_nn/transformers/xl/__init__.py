@@ -74,6 +74,8 @@ class TransformerXLLayer(nn.Module):
         """
         * `x` is a tensor of the token level feature vectors of shape `[seq_len, batch_size, d_model]`
         * `mem` is a tensor of the past token level feature vectors of shape `[mem_len, batch_size, d_model]`
+        Each batch column must continue the corresponding sequence in memory.
+        For a new set of sequences, pass `mem=None` and build the mask with `mem_len=0`.
         * `mask` is a matrix of shape `[seq_len, mem_len + seq_len, batch_size]` or `[seq_len, mem_len + seq_len, 1]`.
         `mask[i, j]` is  true if token at `i` can see token at `j`.
         """
