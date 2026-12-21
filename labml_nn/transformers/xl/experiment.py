@@ -134,6 +134,11 @@ class Configs(NLPAutoRegressionConfigs):
 
         # Get memories
         mem = self.memory.get()
+        # Each column of memory belongs to the same sequence in the next batch.
+        # If the batch size changes, we cannot infer which sequences continue.
+        # Start fresh before building the attention mask and merging memories.
+        if mem and mem[0].shape[1] != data.shape[1]:
+            mem = []
         # Run the model
         output, new_mem = self.model(data, mem)
         # Merge memory

@@ -1,5 +1,6 @@
 import dataclasses
 from abc import ABC
+from typing import Any
 
 import torch
 from labml import tracker
@@ -23,6 +24,34 @@ class StateModule:
 
     def on_epoch_end(self):
         raise NotImplementedError
+
+
+@dataclasses.dataclass
+class SimpleState:
+    value: Any = None
+
+
+class SimpleStateModule(StateModule):
+    """Keep a separate value for each trainer, such as its recurrent memory."""
+    data: SimpleState
+
+    def create_state(self):
+        return SimpleState()
+
+    def set_state(self, data: SimpleState):
+        self.data = data
+
+    def get(self):
+        return self.data.value
+
+    def set(self, value):
+        self.data.value = value
+
+    def on_epoch_start(self):
+        self.data.value = None
+
+    def on_epoch_end(self):
+        pass
 
 
 class Metric(StateModule, ABC):
