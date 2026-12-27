@@ -165,30 +165,11 @@ class GraphAttentionV2Layer(nn.Module):
         # \Big] \Big)$$
         # which is equivalent to the definition we use here.
 
-        # First we calculate
-        # $\Big[\overrightarrow{{g_l}_i} + \overrightarrow{{g_r}_j} \Big]$
-        # for all pairs of $i, j$.
-        #
-        # `g_l_repeat` gets
-        # $$\{\overrightarrow{{g_l}_1}, \overrightarrow{{g_l}_2}, \dots, \overrightarrow{{g_l}_N},
-        # \overrightarrow{{g_l}_1}, \overrightarrow{{g_l}_2}, \dots, \overrightarrow{{g_l}_N}, ...\}$$
-        # where each node embedding is repeated `n_nodes` times.
-        g_l_repeat = g_l.repeat(n_nodes, 1, 1)
-        # `g_r_repeat_interleave` gets
-        # $$\{\overrightarrow{{g_r}_1}, \overrightarrow{{g_r}_1}, \dots, \overrightarrow{{g_r}_1},
-        # \overrightarrow{{g_r}_2}, \overrightarrow{{g_r}_2}, \dots, \overrightarrow{{g_r}_2}, ...\}$$
-        # where each node embedding is repeated `n_nodes` times.
-        g_r_repeat_interleave = g_r.repeat_interleave(n_nodes, dim=0)
-        # Now we add the two tensors to get
-        # $$\{\overrightarrow{{g_l}_1} + \overrightarrow{{g_r}_1},
-        # \overrightarrow{{g_l}_1} + \overrightarrow{{g_r}_2},
-        # \dots, \overrightarrow{{g_l}_1}  +\overrightarrow{{g_r}_N},
-        # \overrightarrow{{g_l}_2} + \overrightarrow{{g_r}_1},
-        # \overrightarrow{{g_l}_2} + \overrightarrow{{g_r}_2},
-        # \dots, \overrightarrow{{g_l}_2}  + \overrightarrow{{g_r}_N}, ...\}$$
-        g_sum = g_l_repeat + g_r_repeat_interleave
-        # Reshape so that `g_sum[i, j]` is $\overrightarrow{{g_l}_i} + \overrightarrow{{g_r}_j}$
-        g_sum = g_sum.view(n_nodes, n_nodes, self.n_heads, self.n_hidden)
+        # Broadcast the query projections across columns and the neighbor
+        # projections across rows. The two inputs have shapes
+        # `[n_nodes, 1, n_heads, n_hidden]` and `[1, n_nodes, n_heads, n_hidden]`.
+        # Thus `g_sum[i, j]` is $\overrightarrow{{g_l}_i} + \overrightarrow{{g_r}_j}$.
+        g_sum = g_l[:, None] + g_r[None, :]
 
         # Calculate
         # $$e_{ij} = \mathbf{a}^\top \text{LeakyReLU} \Big(
