@@ -35,7 +35,7 @@ class LabelSmoothingLoss(nn.Module):
         if mask.dim() > 0:
             true_dist.index_fill_(0, mask.squeeze(), 0.0)
         self.true_dist = true_dist
-        return self.loss(x, true_dist.detach())
+        return self.loss(x.masked_fill(true_dist == 0, 0.0), true_dist.detach())
 
 
 def _test_label_smoothing():
